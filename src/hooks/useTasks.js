@@ -9,7 +9,7 @@ export function useTasks() {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
           return parsed;
         }
       }
@@ -50,9 +50,9 @@ export function useTasks() {
 
   const filteredTasks = useMemo(() => {
     return tasks.filter(task => {
-      const matchesSearch = searchQuery.trim() === '' || 
+      const matchesSearch = searchQuery.trim() === '' ||
         task.title.toLowerCase().includes(searchQuery.toLowerCase().trim()) ||
-        task.description.toLowerCase().includes(searchQuery.toLowerCase().trim());
+        (task.description || '').toLowerCase().includes(searchQuery.toLowerCase().trim());
 
       const matchesStatus = selectedStatus === 'All' || task.status === selectedStatus;
       const matchesPriority = selectedPriority === 'All' || task.priority === selectedPriority;
@@ -65,7 +65,7 @@ export function useTasks() {
   const addTask = (taskData) => {
     const newTask = {
       ...taskData,
-      id: `TASK-${Date.now().toString().slice(-4)}`,
+      id: `TASK-${Date.now().toString().slice(-4)}-${Math.floor(Math.random() * 90 + 10)}`,
       createdAt: new Date().toISOString()
     };
     setTasks(prev => [newTask, ...prev]);
@@ -73,7 +73,7 @@ export function useTasks() {
   };
 
   const updateTask = (id, updatedFields) => {
-    setTasks(prev => prev.map(task => 
+    setTasks(prev => prev.map(task =>
       task.id === id ? { ...task, ...updatedFields } : task
     ));
   };
@@ -95,6 +95,19 @@ export function useTasks() {
     } catch (err) {
       console.error('Error resetting tasks:', err);
     }
+  };
+
+  const clearAllTasks = () => {
+    setTasks([]);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
+    } catch (err) {
+      console.error('Error clearing tasks:', err);
+    }
+  };
+
+  const importTasks = (incomingTasks) => {
+    setTasks(incomingTasks);
   };
 
   const resetFilters = () => {
@@ -121,6 +134,8 @@ export function useTasks() {
     updateTask,
     deleteTask,
     updateTaskStatus,
-    resetToSampleData
+    resetToSampleData,
+    clearAllTasks,
+    importTasks
   };
 }
